@@ -1,0 +1,21 @@
+# ================================
+# Virtual Environment
+# ================================
+venv/
+
+# ================================
+# Root Data & Models
+# ================================
+data/
+models/
+
+# ================================
+# Module-specific junk
+# ================================
+src/module_c_summarization/models/
+src/module_c_summarization/test_output/
+
+# ================================
+# Python cache
+# ================================
+__pycache__/

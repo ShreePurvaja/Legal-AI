@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegalAI — Case Triage Intelligence System</title>
+<meta name="description" content="AI-powered judicial case prioritisation dashboard. Modules A–E active.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Dashboard CSS -->
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- Loading Bar -->
+<div id="loading-bar"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SIDEBAR NAVIGATION
+═══════════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-emblem"><i class="bi bi-scale"></i></div>
+    <div>
+      <div class="logo-name">LegalAI</div>
+      <div class="logo-tag">Triage Intelligence · v2.0</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="sys-pill">
+    <span class="pulse-dot"></span>
+    All Modules Active
+  </div>
+
+  <!-- Core -->
+  <div class="nav-group">
+    <div class="nav-group-label">Core</div>
+
+    <div class="nav-item active" onclick="navigate('dashboard', this)">
+      <div class="nav-icon"><i class="bi bi-grid-1x2-fill"></i></div>
+      <span class="nav-text">Dashboard</span>
+    </div>
+
+    <div class="nav-item" onclick="navigate('cases', this)">
+      <div class="nav-icon"><i class="bi bi-folder2-open"></i></div>
+      <span class="nav-text">Case Registry</span>
+      <div class="nav-badge">12</div>
+    </div>
+
+    <div class="nav-item" onclick="navigate('causelist', this)">
+      <div class="nav-icon"><i class="bi bi-calendar-week-fill"></i></div>
+      <span class="nav-text">Cause List</span>
+    </div>
+
+    <div class="nav-item" onclick="navigate('analytics', this)">
+      <div class="nav-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+      <span class="nav-text">Analytics</span>
+    </div>
+  </div>
+
+  <!-- System -->
+  <div class="nav-group">
+    <div class="nav-group-label">System</div>
+
+    <div class="nav-item" onclick="navigate('audit', this)">
+      <div class="nav-icon"><i class="bi bi-shield-check"></i></div>
+      <span class="nav-text">Audit Log</span>
+      <div class="nav-badge amber">3</div>
+    </div>
+
+    <div class="nav-item" onclick="navigate('settings', this)">
+      <div class="nav-icon"><i class="bi bi-gear-fill"></i></div>
+      <span class="nav-text">Settings</span>
+    </div>
+  </div>
+
+  <!-- User tile -->
+  <div class="sidebar-footer">
+    <div class="user-tile">
+      <div class="user-avatar">JR</div>
+      <div style="flex:1;min-width:0">
+        <div class="user-name">Justice R. Krishnan</div>
+        <div class="user-role">Presiding Judge · Supreme Court</div>
+      </div>
+      <i class="bi bi-chevron-right" style="color:var(--t2);font-size:12px"></i>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TOPBAR
+═══════════════════════════════════════════════════════════════ -->
+<header class="topbar">
+  <div class="topbar-left">
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <span>LegalAI</span>
+      <i class="bi bi-chevron-right" style="font-size:9px"></i>
+      <span class="breadcrumb-cur" id="breadcrumb-cur">Dashboard</span>
+    </div>
+
+    <!-- Global Search -->
+    <div class="top-search">
+      <i class="bi bi-search"></i>
+      <input id="top-search" type="text" placeholder="Search cases, numbers, sections…">
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="clock-pill" id="live-clock">--:--:--</div>
+
+    <div class="tb-btn" id="notif-btn" onclick="toggleNotif()" title="Notifications">
+      <i class="bi bi-bell"></i><span class="dot"></span>
+    </div>
+
+    <div class="tb-btn" onclick="openPalette()" title="Command Palette (⌘K)">
+      <i class="bi bi-command"></i>
+    </div>
+
+    <div class="tb-btn" onclick="toast('Refreshed','Data synced from backend','success')" title="Refresh">
+      <i class="bi bi-arrow-clockwise"></i>
+    </div>
+
+    <div class="tb-btn" onclick="toast('Shortcuts','⌘K: Palette · GD/GC/GL/GA/GU/GS: Navigate · Esc: Close · ?: Help','info')" title="Keyboard Help">
+      <i class="bi bi-keyboard"></i>
+    </div>
+
+    <div class="live-badge"><span class="pulse-dot"></span>Live</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     NOTIFICATION PANEL
+═══════════════════════════════════════════════════════════════ -->
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-hdr">
+    <span class="notif-title">Notifications</span>
+    <button class="btn btn-ghost btn-xs" onclick="toast('Cleared','Notifications cleared','info')">Clear all</button>
+  </div>
+  <div id="notif-list"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · DASHBOARD
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page active" id="page-dashboard">
+
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <h1>Case Triage Overview</h1>
+          <p>Real-time AI prioritisation · Modules A–E active · Indian Judiciary</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="openPalette()"><i class="bi bi-command"></i> ⌘K</button>
+          <button class="btn btn-primary btn-sm" onclick="navigate('causelist', document.querySelectorAll('.nav-item')[2])">
+            <i class="bi bi-calendar-plus"></i> Generate Cause List
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card c-gold">
+        <div class="stat-header">
+          <div class="stat-ico c-gold"><i class="bi bi-folder2-open"></i></div>
+          <div class="stat-trend up"><i class="bi bi-arrow-up-short"></i>+14</div>
+        </div>
+        <div class="stat-num">247</div>
+        <div class="stat-label">Total Active Cases</div>
+        <div class="stat-sub"><i class="bi bi-clock" style="font-size:10px"></i> 38 processed today</div>
+      </div>
+
+      <div class="stat-card c-red">
+        <div class="stat-header">
+          <div class="stat-ico c-red"><i class="bi bi-exclamation-octagon-fill"></i></div>
+          <div class="stat-trend warn"><i class="bi bi-arrow-up-short"></i>+3</div>
+        </div>
+        <div class="stat-num" style="color:var(--red)">18</div>
+        <div class="stat-label">Critical / Immediate</div>
+        <div class="stat-sub"><i class="bi bi-exclamation-triangle" style="font-size:10px"></i> Immediate attention required</div>
+      </div>
+
+      <div class="stat-card c-orange">
+        <div class="stat-header">
+          <div class="stat-ico c-orange"><i class="bi bi-person-x-fill"></i></div>
+          <div class="stat-trend warn"><i class="bi bi-arrow-up-short"></i>+4</div>
+        </div>
+        <div class="stat-num" style="color:var(--orange)">63</div>
+        <div class="stat-label">Undertrial Detainees</div>
+        <div class="stat-sub"><i class="bi bi-calendar" style="font-size:10px"></i> Avg 127 days in custody</div>
+      </div>
+
+      <div class="stat-card c-sky">
+        <div class="stat-header">
+          <div class="stat-ico c-sky"><i class="bi bi-briefcase-fill"></i></div>
+          <div class="stat-trend down"><i class="bi bi-arrow-down-short"></i>-2</div>
+        </div>
+        <div class="stat-num" style="color:var(--sky)">31</div>
+        <div class="stat-label">Require Legal Aid</div>
+        <div class="stat-sub"><i class="bi bi-shield-exclamation" style="font-size:10px"></i> Art. 39A compliance: 68.1%</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="bi bi-bar-chart-fill"></i> Priority Distribution</span>
+          <select class="filter-select" style="min-width:auto;padding:5px 24px 5px 10px;font-size:11.5px">
+            <option>All Courts</option><option>Supreme Court</option><option>High Courts</option>
+          </select>
+        </div>
+        <div class="card-body" style="padding-bottom:14px">
+          <div class="chart-wrap"><canvas id="priorityChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="bi bi-pie-chart-fill"></i> Case Type Breakdown</span>
+        </div>
+        <div class="card-body" style="padding-bottom:14px">
+          <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <div class="filter-label">Case Type</div>
+        <select class="filter-select" id="f-type" onchange="applyFilters()">
+          <option value="">All Types</option>
+          <option value="criminal">Criminal</option>
+          <option value="civil">Civil</option>
+          <option value="constitutional">Constitutional</option>
+          <option value="bail">Bail</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Priority Level</div>
+        <select class="filter-select" id="f-prio" onchange="applyFilters()">
+          <option value="">All Levels</option>
+          <option>IMMEDIATE</option><option>CRITICAL</option><option>HIGH</option>
+          <option>MEDIUM</option><option>LOW</option><option>ROUTINE</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Court</div>
+        <select class="filter-select" id="f-court" onchange="applyFilters()">
+          <option value="">All Courts</option>
+          <option>Supreme Court</option><option>Delhi HC</option>
+          <option>Bombay HC</option><option>Madras HC</option><option>Allahabad HC</option>
+        </select>
+      </div>
+      <div class="filter-sep"></div>
+      <div class="search-wrap">
+        <i class="bi bi-search"></i>
+        <input class="search-input" id="f-search" placeholder="Case no., title, section…" oninput="applyFilters()">
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilters()"><i class="bi bi-x-circle"></i> Clear</button>
+      <button class="btn btn-ghost btn-sm" onclick="setSort('priority')"><i class="bi bi-sort-down"></i> Sort</button>
+    </div>
+
+    <!-- Main Table -->
+    <div class="table-card">
+      <div class="table-head">
+        <span class="table-title">
+          <i class="bi bi-files"></i> Active Cases
+          <span id="case-count" style="font-size:11px;color:var(--t2);font-weight:400;background:var(--s2);padding:2px 8px;border-radius:10px;border:1px solid var(--b0)"></span>
+        </span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i></button>
+          <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i></button>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th class="sort" onclick="setSort('num')">Case No. <i class="bi bi-chevron-expand" style="font-size:9px"></i></th>
+              <th class="sort" onclick="setSort('title')">Case Title</th>
+              <th>Court</th>
+              <th>Type</th>
+              <th class="sort" onclick="setSort('priority')">Score <i class="bi bi-chevron-expand" style="font-size:9px"></i></th>
+              <th>Level</th>
+              <th>Legal Aid</th>
+              <th class="sort" onclick="setSort('custody')">Custody</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="main-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pag-row">
+        <div class="pag-info" id="pag-info"></div>
+        <div class="pag-btns" id="pag-btns"></div>
+      </div>
+    </div>
+
+  </div><!-- /page-dashboard -->
+
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · CASE REGISTRY
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page" id="page-cases">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <h1>Case Registry</h1>
+          <p>All registered cases · Entity extraction · Module A–D analysis</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><i class="bi bi-download"></i> Export All</button>
+          <button class="btn btn-primary btn-sm" onclick="toast('Case Upload','New case form opening...','info')"><i class="bi bi-plus-circle"></i> New Case</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="search-wrap" style="flex:1">
+        <i class="bi bi-search"></i>
+        <input class="search-input" id="cr-search" placeholder="Search all fields…" oninput="renderRegistry()">
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Status</div>
+        <select class="filter-select" id="cr-status" onchange="renderRegistry()">
+          <option value="">All Statuses</option>
+          <option>Pending</option><option>Hearing</option><option>Decided</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-head">
+        <span class="table-title"><i class="bi bi-archive-fill"></i> Full Case Registry</span>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Case No.</th><th>Title</th><th>Court</th><th>Type</th>
+              <th>Filed</th><th>Status</th><th>Priority</th><th>Entities</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="reg-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pag-row">
+        <div class="pag-info" id="reg-pag-info"></div>
+        <div class="pag-btns" id="reg-pag-btns"></div>
+      </div>
+    </div>
+  </div><!-- /page-cases -->
+
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · CAUSE LIST
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page" id="page-causelist">
+    <div class="page-header">
+      <h1>Cause List Generator</h1>
+      <p>AI-prioritised daily hearing schedules · Module B scoring · PDF / CSV exportable</p>
+    </div>
+
+    <div class="cl-bar">
+      <div class="filter-group">
+        <div class="filter-label">Date</div>
+        <input type="date" class="filter-select" id="cl-date">
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Court</div>
+        <select class="filter-select" id="cl-court">
+          <option value="">All Courts</option>
+          <option>Supreme Court</option><option>Delhi HC</option>
+          <option>Bombay HC</option><option>Madras HC</option><option>Allahabad HC</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Max Cases</div>
+        <select class="filter-select" id="cl-max">
+          <option value="20">20</option><option value="30">30</option>
+          <option value="50" selected>50</option><option value="100">100</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="generateCauseList()"><i class="bi bi-lightning-fill"></i> Generate Now</button>
+      <button class="btn btn-ghost" onclick="window.print()"><i class="bi bi-printer-fill"></i> Print</button>
+    </div>
+
+    <div id="cl-output"></div>
+  </div><!-- /page-causelist -->
+
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · ANALYTICS
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page" id="page-analytics">
+    <div class="page-header">
+      <h1>Analytics &amp; Insights</h1>
+      <p>AI model performance · Workload trends · Judicial efficiency metrics</p>
+    </div>
+
+    <div class="analytics-3">
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-graph-up-arrow"></i> Priority Trends</span></div>
+        <div class="card-body" style="padding-bottom:12px"><div style="height:200px"><canvas id="trendChart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-pie-chart-fill"></i> Legal Aid Status</span></div>
+        <div class="card-body" style="padding-bottom:12px"><div style="height:200px"><canvas id="aidChart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-cpu-fill"></i> AI Module Performance</span></div>
+        <div class="card-body">
+          <div class="metric-item"><div class="metric-hdr"><span>Entity Extractor (A)</span><span>94.2%</span></div><div class="metric-track"><div class="metric-fill" style="width:94.2%;background:var(--teal)"></div></div></div>
+          <div class="metric-item"><div class="metric-hdr"><span>Case Classifier (A)</span><span>91.8%</span></div><div class="metric-track"><div class="metric-fill" style="width:91.8%;background:var(--sky)"></div></div></div>
+          <div class="metric-item"><div class="metric-hdr"><span>Priority Calculator (B)</span><span>88.5%</span></div><div class="metric-track"><div class="metric-fill" style="width:88.5%;background:var(--gold)"></div></div></div>
+          <div class="metric-item"><div class="metric-hdr"><span>Undertrial Detector (B)</span><span>96.1%</span></div><div class="metric-track"><div class="metric-fill" style="width:96.1%;background:var(--teal)"></div></div></div>
+          <div class="metric-item"><div class="metric-hdr"><span>Legal Summarizer (C)</span><span>78.4%</span></div><div class="metric-track"><div class="metric-fill" style="width:78.4%;background:var(--amber)"></div></div></div>
+          <div class="metric-item"><div class="metric-hdr"><span>Lawyer Detector (D)</span><span>92.3%</span></div><div class="metric-track"><div class="metric-fill" style="width:92.3%;background:var(--violet)"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="analytics-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-bar-chart-steps"></i> Court Workload Distribution</span></div>
+        <div class="card-body"><div id="court-dist"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-speedometer2"></i> Key Performance Metrics</span></div>
+        <div class="card-body">
+          <div class="kpi-row"><div class="kpi-label">Avg Days in Custody</div><div class="kpi-val" style="color:var(--amber)">127</div></div>
+          <div class="kpi-row"><div class="kpi-label">Cases Processed Today</div><div class="kpi-val" style="color:var(--teal)">38</div></div>
+          <div class="kpi-row"><div class="kpi-label">Priority Override Rate</div><div class="kpi-val" style="color:var(--sky)">4.2%</div></div>
+          <div class="kpi-row"><div class="kpi-label">Avg Priority Score</div><div class="kpi-val" style="color:var(--gold)">57.3</div></div>
+          <div class="kpi-row"><div class="kpi-label">Legal Aid Compliance</div><div class="kpi-val" style="color:var(--red)">68.1%</div></div>
+          <div class="kpi-row"><div class="kpi-label">Cause Lists Generated</div><div class="kpi-val" style="color:var(--teal)">142</div></div>
+          <div class="kpi-row"><div class="kpi-label">AI Inference Latency</div><div class="kpi-val" style="color:var(--violet)">84ms</div></div>
+          <div class="kpi-row"><div class="kpi-label">Model Version</div><div class="kpi-val mono" style="font-size:12px;color:var(--t1)">v2.3.1</div></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /page-analytics -->
+
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · AUDIT LOG
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page" id="page-audit">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <h1>Audit Log</h1>
+          <p>Immutable event trail · Priority overrides · Access logs · System events</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><i class="bi bi-download"></i> Export Log</button>
+      </div>
+    </div>
+
+    <div class="audit-filters">
+      <div class="af-btn active" onclick="filterAudit('all',   this)">All Events</div>
+      <div class="af-btn"        onclick="filterAudit('override',this)">Overrides</div>
+      <div class="af-btn"        onclick="filterAudit('view',  this)">Views</div>
+      <div class="af-btn"        onclick="filterAudit('export',this)">Exports</div>
+      <div class="af-btn"        onclick="filterAudit('system',this)">System</div>
+      <div class="af-btn"        onclick="filterAudit('error', this)">Errors</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-shield-lock-fill"></i> Activity Feed</span>
+        <span style="font-size:11.5px;color:var(--t2)">Last 30 days · All events immutable</span>
+      </div>
+      <div id="audit-entries"></div>
+    </div>
+  </div><!-- /page-audit -->
+
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       PAGE · SETTINGS
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <h1>System Settings</h1>
+      <p>Configure modules, scoring thresholds, notifications, and integrations</p>
+    </div>
+
+    <div class="settings-layout">
+      <!-- Settings Nav -->
+      <div class="settings-sidebar">
+        <div class="settings-nav-item active" onclick="switchSettings('general',this)"><i class="bi bi-sliders"></i> General</div>
+        <div class="settings-nav-item" onclick="switchSettings('scoring',this)"><i class="bi bi-graph-up"></i> Priority Scoring</div>
+        <div class="settings-nav-item" onclick="switchSettings('modules',this)"><i class="bi bi-cpu"></i> AI Modules</div>
+        <div class="settings-nav-item" onclick="switchSettings('notifs',this)"><i class="bi bi-bell"></i> Notifications</div>
+        <div class="settings-nav-item" onclick="switchSettings('security',this)"><i class="bi bi-shield-lock"></i> Security</div>
+        <div class="settings-nav-item" onclick="switchSettings('integrations',this)"><i class="bi bi-plug"></i> Integrations</div>
+      </div>
+
+      <!-- Settings Sections -->
+      <div>
+
+        <!-- General -->
+        <div class="settings-sec active" id="ss-general">
+          <div class="settings-block">
+            <div class="settings-block-title">Court Configuration</div>
+            <div class="form-row" style="margin-bottom:14px">
+              <div class="form-field"><label>Primary Court</label><input class="form-input" value="Supreme Court of India"></div>
+              <div class="form-field"><label>Jurisdiction</label><input class="form-input" value="All India"></div>
+            </div>
+            <div class="form-row" style="margin-bottom:14px">
+              <div class="form-field"><label>Registrar Name</label><input class="form-input" value="S. Menon"></div>
+              <div class="form-field"><label>Max Daily Cases</label><input class="form-input" type="number" value="50"></div>
+            </div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Display</div>
+            <div class="settings-row"><div><div class="settings-row-label">Dark Mode</div><div class="settings-row-desc">Premium dark theme (default)</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Auto-Refresh (60s)</div><div class="settings-row-desc">Sync case data every minute</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Compact Table View</div><div class="settings-row-desc">Denser row padding</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','General settings updated','success')"><i class="bi bi-check-lg"></i> Save Changes</button>
+        </div>
+
+        <!-- Priority Scoring -->
+        <div class="settings-sec" id="ss-scoring">
+          <div class="settings-block">
+            <div class="settings-block-title">Priority Thresholds</div>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px">
+              <div class="form-field"><label>IMMEDIATE (≥)</label><div class="range-wrap"><input type="range" min="0" max="100" value="90" oninput="this.nextElementSibling.textContent=this.value"><div class="range-val">90</div></div></div>
+              <div class="form-field"><label>CRITICAL (≥)</label><div class="range-wrap"><input type="range" min="0" max="100" value="75" oninput="this.nextElementSibling.textContent=this.value"><div class="range-val">75</div></div></div>
+              <div class="form-field"><label>HIGH (≥)</label><div class="range-wrap"><input type="range" min="0" max="100" value="60" oninput="this.nextElementSibling.textContent=this.value"><div class="range-val">60</div></div></div>
+              <div class="form-field"><label>MEDIUM (≥)</label><div class="range-wrap"><input type="range" min="0" max="100" value="40" oninput="this.nextElementSibling.textContent=this.value"><div class="range-val">40</div></div></div>
+            </div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Scoring Weights</div>
+            <div class="form-row" style="margin-bottom:14px">
+              <div class="form-field"><label>Urgency Weight (%)</label><input class="form-input" type="number" value="55"></div>
+              <div class="form-field"><label>Importance Weight (%)</label><input class="form-input" type="number" value="30"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-field"><label>Undertrial Multiplier</label><input class="form-input" type="number" step="0.1" value="1.5"></div>
+              <div class="form-field"><label>No Legal Aid Bonus</label><input class="form-input" type="number" value="15"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','Thresholds updated · Recalculating...','success')"><i class="bi bi-check-lg"></i> Update</button>
+        </div>
+
+        <!-- AI Modules -->
+        <div class="settings-sec" id="ss-modules">
+          <div class="settings-block">
+            <div class="settings-block-title">Module A — Extraction</div>
+            <div class="settings-row"><div><div class="settings-row-label">Entity Extractor</div><div class="settings-row-desc">NER: names, sections, dates · F1 94.2%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Case Classifier</div><div class="settings-row-desc">Criminal/Civil/Constitutional · Acc 91.8%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Module B — Scoring</div>
+            <div class="settings-row"><div><div class="settings-row-label">Priority Calculator</div><div class="settings-row-desc">Urgency + importance combined score</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Undertrial Detector</div><div class="settings-row-desc">Custody duration analysis · F1 96.1%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Module C — Summarization</div>
+            <div class="settings-row"><div><div class="settings-row-label">Legal Summarizer</div><div class="settings-row-desc">150-word AI summaries · ROUGE 78.4%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Module D — Flags</div>
+            <div class="settings-row"><div><div class="settings-row-label">Lawyer Detector</div><div class="settings-row-desc">Unrepresented accused detection · 92.3%</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Legal Aid Generator</div><div class="settings-row-desc">Auto Art. 39A notices</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Deadline Tracker</div><div class="settings-row-desc">Bail / limitation deadlines</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','Module config updated','success')"><i class="bi bi-check-lg"></i> Save Config</button>
+        </div>
+
+        <!-- Notifications -->
+        <div class="settings-sec" id="ss-notifs">
+          <div class="settings-block">
+            <div class="settings-block-title">Alert Rules</div>
+            <div class="settings-row"><div><div class="settings-row-label">Email: IMMEDIATE Alert</div><div class="settings-row-desc">Notify when case reaches IMMEDIATE</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Email: Unrepresented Undertrial</div><div class="settings-row-desc">Alert when no legal aid assigned</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Daily Cause List Email (8 AM)</div><div class="settings-row-desc">Auto-email generated list</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Contact</div>
+            <div class="form-field" style="margin-bottom:14px"><label>Notification Email</label><input class="form-input" type="email" value="registry@supremecourt.in"></div>
+            <div class="form-field"><label>CC (Registrar)</label><input class="form-input" type="email" value="registrar@supremecourt.in"></div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','Notification settings updated','success')"><i class="bi bi-check-lg"></i> Save</button>
+        </div>
+
+        <!-- Security -->
+        <div class="settings-sec" id="ss-security">
+          <div class="settings-block">
+            <div class="settings-block-title">Access Control</div>
+            <div class="settings-row"><div><div class="settings-row-label">2FA for Priority Override</div><div class="settings-row-desc">Require 2FA for all overrides</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Audit All Access Events</div><div class="settings-row-desc">Log every case view</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Read-Only for Staff</div><div class="settings-row-desc">Prevent non-judges from overriding</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Session</div>
+            <div class="form-field"><label>Timeout (minutes)</label><input class="form-input" type="number" value="60"></div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','Security settings updated','success')"><i class="bi bi-check-lg"></i> Save</button>
+        </div>
+
+        <!-- Integrations -->
+        <div class="settings-sec" id="ss-integrations">
+          <div class="settings-block">
+            <div class="settings-block-title">Data Sources</div>
+            <div class="settings-row"><div><div class="settings-row-label">eCourts API (NJDG)</div><div class="settings-row-desc">Live case data from national grid</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">NALSA Integration</div><div class="settings-row-desc">Auto-notify legal aid authority</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div><div class="settings-row-label">Bail Prediction Model API</div><div class="settings-row-desc">External ML endpoint</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Webhook</div>
+            <div class="form-field"><label>Priority Alert Webhook URL</label><input class="form-input" value="https://hooks.court.in/legalai/priority"></div>
+          </div>
+          <button class="btn btn-primary" onclick="toast('Saved','Integration settings updated','success')"><i class="bi bi-check-lg"></i> Save</button>
+        </div>
+
+      </div><!-- /settings content -->
+    </div><!-- /settings-layout -->
+  </div><!-- /page-settings -->
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     CASE DETAIL SIDE PANEL
+═══════════════════════════════════════════════════════════════ -->
+<div class="panel-overlay" id="panel-overlay">
+  <div class="side-panel">
+    <div class="panel-inner" id="panel-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PRIORITY OVERRIDE MODAL
+═══════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="override-modal">
+  <div class="modal-box" id="override-content"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     COMMAND PALETTE
+═══════════════════════════════════════════════════════════════ -->
+<div class="cmd-overlay" id="cmd-overlay">
+  <div class="cmd-box">
+    <div class="cmd-top">
+      <i class="bi bi-command"></i>
+      <input id="cmd-input" placeholder="Type a command or search…">
+      <span class="cmd-esc">ESC</span>
+    </div>
+    <div class="cmd-results" id="cmd-results"></div>
+    <div class="cmd-footer">
+      <span><kbd>↑↓</kbd> Navigate</span>
+      <span><kbd>↵</kbd> Select</span>
+      <span><kbd>ESC</kbd> Close</span>
+      <span><kbd>⌘K</kbd> Toggle</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TOAST STACK
+═══════════════════════════════════════════════════════════════ -->
+<div id="toast-stack" class="toast-stack"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════════════ -->
+<script src="/static/js/dashboard.js"></script>
+
+</body>
+</html>
